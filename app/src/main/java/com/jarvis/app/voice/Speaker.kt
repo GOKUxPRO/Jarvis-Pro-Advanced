@@ -31,13 +31,14 @@ object Speaker {
             if (prefs.useEleven && prefs.elevenKey.isNotBlank() && prefs.elevenVoiceId.isNotBlank()) {
                 if (elevenLabs(app, text, prefs.elevenKey, prefs.elevenVoiceId)) return@thread
             }
-            systemSpeak(text)
+            systemSpeak(text, prefs.speed)
         }
     }
 
-    private fun systemSpeak(text: String) {
+    private fun systemSpeak(text: String, speed: Float) {
         var tries = 0
         while (!ready && tries++ < 20) Thread.sleep(100)
+        tts?.setSpeechRate(speed)
         tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis")
     }
 

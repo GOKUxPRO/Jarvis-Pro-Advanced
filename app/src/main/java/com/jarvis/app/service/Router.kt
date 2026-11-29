@@ -3,26 +3,36 @@ package com.jarvis.app.service
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.AlarmClock
 import android.telephony.SmsManager
-import androidx.core.content.ContextCompat
 import com.jarvis.app.data.Memory
 import com.jarvis.app.data.Prefs
+import com.jarvis.app.util.Perms
 import java.net.URLEncoder
 
-/**
- * Offline command router. Returns a reply if the text was a device command,
- * otherwise null (-> sent to the AI model).
- */
+/** Offline command router. Returns a reply if the text was a device command, else null (-> AI model). */
 object Router {
+    @Volatile private var pending: (() -> String)? = null
+
     private fun launch(ctx: Context, i: Intent) = ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    private fun confirm(ctx: Context, what: String, action: () -> String): String {
+        if (!Prefs.get(ctx).askBefore) return action()
+        pending = action
+        return "$what — karu? (yes / no)"
+    }
 
     fun handle(ctx: Context, raw: String): String? {
         val t = raw.trim()
         val l = t.lowercase()
         val acc = JarvisAccessibilityService.instance
+
+        pending?.let { p ->
+            pending = null
+            if (l in setOf("yes", "y", "haa", "ha", "han", "ok", "okay", "kar do", "kari de")) return p()
+            if (l in setOf("no", "n", "na", "nahi", "cancel")) return "Cancel karyu"
+        }
 
         Regex("^(remember|yaad rakh)[: ]+(.+)", RegexOption.IGNORE_CASE).find(t)?.let {
             Memory.remember(ctx, it.groupValues[2]); return "Yaad rakhi lidhu ✅"
@@ -44,27 +54,34 @@ object Router {
         }
         Regex("^call\\s+(\\+?[0-9 ]{5,15})", RegexOption.IGNORE_CASE).find(t)?.let {
             val num = it.groupValues[1].replace(" ", "")
-            val granted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
-            launch(ctx, Intent(if (granted) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.parse("tel:$num")))
-            return "Calling $num"
+            return confirm(ctx, "Call $num") {
+                val action = if (Perms.has(ctx, Manifest.permission.CALL_PHONE)) Intent.ACTION_CALL else Intent.ACTION_DIAL
+                launch(ctx, Intent(action, Uri.parse("tel:$num")))
+                "Calling $num"
+            }
         }
         Regex("^whatsapp\\s+(\\+?[0-9]{8,15})\\s+(.+)", RegexOption.IGNORE_CASE).find(t)?.let {
-            val msg = URLEncoder.encode(it.groupValues[2], "UTF-8")
-            launch(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/${it.groupValues[1].removePrefix("+")}?text=$msg")))
-            acc?.let { a -> Thread { Thread.sleep(2500); a.clickByText("Send") }.start() }
-            return "WhatsApp message ready"
+            val number = it.groupValues[1].removePrefix("+")
+            val text = it.groupValues[2]
+            return confirm(ctx, "WhatsApp $number: \"$text\"") {
+                val msg = URLEncoder.encode(text, "UTF-8")
+                launch(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$number?text=$msg")))
+                JarvisAccessibilityService.instance?.let { a -> Thread { Thread.sleep(2500); a.clickByText("Send") }.start() }
+                "WhatsApp message ready"
+            }
         }
         if (l == "busy reply" || l == "busy chu") {
             val n = Prefs.get(ctx).lastCaller
             if (n.isBlank()) return "Last caller nathi"
-            return try {
-                @Suppress("DEPRECATION")
-                SmsManager.getDefault().sendTextMessage(n, null, "Hu abhi busy chu, pachhi call karish.", null, null)
-                "SMS moklyo: $n"
-            } catch (e: Exception) { "SMS fail: ${e.message}" }
+            return confirm(ctx, "$n ne SMS: \"Hu abhi busy chu\"") {
+                try {
+                    @Suppress("DEPRECATION")
+                    SmsManager.getDefault().sendTextMessage(n, null, "Hu abhi busy chu, pachhi call karish.", null, null)
+                    "SMS moklyo: $n"
+                } catch (e: Exception) { "SMS fail: ${e.message}" }
+            }
         }
 
-        // Agent mode commands
         if (l == "back" || l == "pachhi ja") return if (acc?.back() == true) "Back" else needAcc()
         if (l == "home") return if (acc?.home() == true) "Home" else needAcc()
         if (l.startsWith("click ")) {
@@ -81,7 +98,7 @@ object Router {
         return null
     }
 
-    private fun needAcc() = "Permission tab ma jaine Accessibility Service ON karo."
+    private fun needAcc() = "Settings ma Phone control (Accessibility) ON karo."
 
     fun openApp(ctx: Context, name: String): Boolean {
         val pm = ctx.packageManager

@@ -1,14 +1,20 @@
 package com.jarvis.app.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jarvis.app.data.AiModel
 import com.jarvis.app.data.Prefs
 import com.jarvis.app.data.Presets
@@ -16,61 +22,108 @@ import java.util.UUID
 
 @Composable
 fun ModelsScreen() {
-    val prefs = Prefs.get(LocalContext.current)
-    val models = remember { mutableStateListOf<AiModel>().also { it.addAll(prefs.models()) } }
+    val prefs = remember { Prefs.get(LocalContext.current) }
+    var models by remember { mutableStateOf(prefs.models()) }
     var primary by remember { mutableStateOf(prefs.primaryId) }
-    var backup by remember { mutableStateOf(prefs.backupId) }
+    var useBackup by remember { mutableStateOf(prefs.useBackup) }
+    var editing by remember { mutableStateOf<AiModel?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    fun reload() { models = prefs.models(); primary = prefs.primaryId }
 
-    var name by remember { mutableStateOf("") }
-    var url by remember { mutableStateOf("") }
-    var key by remember { mutableStateOf("") }
-    var model by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Models", fontSize = 36.sp, fontWeight = FontWeight.Medium)
+        Text("Jarvis uses your primary model (★). Tap a model to edit it or make it primary.", color = JC.muted, fontSize = 17.sp)
 
-    LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("AI Models", style = MaterialTheme.typography.headlineSmall) }
-
-        items(models, key = { it.id }) { m ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    Text(m.name + "  (${m.model})", style = MaterialTheme.typography.titleMedium)
-                    Text(m.baseUrl, style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        FilterChip(primary == m.id, { primary = m.id; prefs.primaryId = m.id }, { Text("Primary") })
-                        FilterChip(backup == m.id, { backup = m.id; prefs.backupId = m.id }, { Text("Backup") })
-                        TextButton({
-                            models.remove(m); prefs.saveModels(models.toList())
-                            if (primary == m.id) { primary = ""; prefs.primaryId = "" }
-                            if (backup == m.id) { backup = ""; prefs.backupId = "" }
-                        }) { Text("Delete") }
+        if (models.isEmpty()) {
+            Surface(shape = RoundedCornerShape(24.dp), color = JC.card, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    IconBox(52.dp) { Text("🧠", fontSize = 24.sp) }
+                    Spacer(Modifier.height(16.dp))
+                    Text("No models yet", fontSize = 20.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Add OpenAI, DeepSeek, Groq, Claude, or a model running on your own computer with LM Studio or Ollama.",
+                        color = JC.muted, fontSize = 16.sp, textAlign = TextAlign.Center)
+                }
+            }
+            PrimaryButton("+  Add your first model", { adding = true })
+        } else {
+            models.forEach { m ->
+                Surface(onClick = { editing = m }, shape = RoundedCornerShape(20.dp), color = JC.card, modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(m.name, fontSize = 18.sp)
+                            Text(m.model, color = JC.muted, fontSize = 14.sp)
+                        }
+                        if (m.id == primary) Text("★", fontSize = 22.sp)
                     }
                 }
             }
+            SoftButton("+  Add another model", { adding = true })
         }
 
-        item {
-            Text("Add model / Custom AI", style = MaterialTheme.typography.titleMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Presets.list.forEach { (n, u, m) ->
-                    AssistChip({ name = n; url = u; model = m }, { Text(n) })
-                }
+        Surface(shape = RoundedCornerShape(24.dp), color = JC.card, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                ToggleRow("Use backup models",
+                    "If the primary model can't be reached (offline, out of credit, server down), Jarvis carries on with your other models, top to bottom.",
+                    useBackup) { useBackup = it; prefs.useBackup = it }
             }
         }
-        item { OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true) }
-        item { OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("Base URL") }, singleLine = true) }
-        item { OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth(), label = { Text("Model name") }, singleLine = true) }
-        item {
-            OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), label = { Text("API key") },
-                singleLine = true, visualTransformation = PasswordVisualTransformation())
-        }
-        item {
-            Button(onClick = {
-                if (name.isNotBlank() && url.isNotBlank() && key.isNotBlank() && model.isNotBlank()) {
-                    val m = AiModel(UUID.randomUUID().toString(), name.trim(), url.trim(), key.trim(), model.trim())
-                    models.add(m); prefs.saveModels(models.toList())
-                    if (primary.isBlank()) { primary = m.id; prefs.primaryId = m.id }
-                    name = ""; url = ""; key = ""; model = ""
-                }
-            }) { Text("Add") }
-        }
     }
+
+    if (adding) ModelEditDialog(null, { prefs.upsertModel(it); reload(); adding = false }, { adding = false })
+    editing?.let { m ->
+        ModelEditDialog(m,
+            onSave = { prefs.upsertModel(it); reload(); editing = null },
+            onDismiss = { editing = null },
+            onDelete = { prefs.deleteModel(m.id); reload(); editing = null },
+            onMakePrimary = { prefs.primaryId = m.id; reload(); editing = null })
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ModelEditDialog(
+    initial: AiModel?,
+    onSave: (AiModel) -> Unit,
+    onDismiss: () -> Unit,
+    onDelete: (() -> Unit)? = null,
+    onMakePrimary: (() -> Unit)? = null
+) {
+    var name by remember { mutableStateOf(initial?.name ?: "") }
+    var url by remember { mutableStateOf(initial?.baseUrl ?: "") }
+    var model by remember { mutableStateOf(initial?.model ?: "") }
+    var key by remember { mutableStateOf(initial?.apiKey ?: "") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss, containerColor = JC.card,
+        title = { Text(if (initial == null) "Add a model" else "Edit model") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (initial == null) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Presets.list.forEach { (n, u, m) -> Chip(n, name == n) { name = n; url = u; model = m } }
+                    }
+                }
+                OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
+                OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("Base URL") }, singleLine = true)
+                OutlinedTextField(model, { model = it }, Modifier.fillMaxWidth(), label = { Text("Model name") }, singleLine = true)
+                OutlinedTextField(key, { key = it }, Modifier.fillMaxWidth(), label = { Text("API key (optional for local)") },
+                    singleLine = true, visualTransformation = PasswordVisualTransformation())
+            }
+        },
+        confirmButton = {
+            TextButton({
+                if (name.isNotBlank() && url.isNotBlank() && model.isNotBlank())
+                    onSave(AiModel(initial?.id ?: UUID.randomUUID().toString(), name.trim(), url.trim(), key.trim(), model.trim()))
+            }) { Text("Save") }
+        },
+        dismissButton = {
+            Row {
+                onMakePrimary?.let { TextButton(it) { Text("Primary ★") } }
+                onDelete?.let { TextButton(it) { Text("Delete", color = Color(0xFFFF6B6B)) } }
+                TextButton(onDismiss) { Text("Cancel", color = JC.muted) }
+            }
+        }
+    )
 }

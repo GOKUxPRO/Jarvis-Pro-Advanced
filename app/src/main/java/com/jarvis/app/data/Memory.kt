@@ -3,7 +3,7 @@ package com.jarvis.app.data
 import android.content.Context
 import java.io.File
 
-/** SOUL.md = personality, USER.md = facts about you, AGENT.md = rules/skills. Works fully offline. */
+/** SOUL = personality, USER = about you, AGENT = rules, TIPS = app tips. Plain files, work offline. */
 object Memory {
     private fun file(ctx: Context, name: String): File {
         val f = File(ctx.filesDir, name)
@@ -12,15 +12,19 @@ object Memory {
     }
 
     private fun default(name: String) = when (name) {
-        "SOUL.md" -> "# SOUL\nYou are Jarvis, a loyal, smart, witty personal assistant. Reply in the user's language (Gujarati/Hindi/English mix is fine). Keep replies short."
-        "USER.md" -> "# USER\n"
-        else -> "# AGENT\nYou can open apps, play YouTube, set alarms, call, send WhatsApp messages and control the screen. Always confirm before calling or sending messages."
+        "SOUL.md" -> "You are Jarvis, a loyal, smart, witty personal assistant. Reply in the user's language (Gujarati/Hindi/English mix is fine). Keep replies short."
+        "AGENT.md" -> "You can open apps, play YouTube, set alarms, call, send WhatsApp messages and control the screen. Always confirm before calling or sending messages."
+        else -> ""
     }
 
     fun read(ctx: Context, name: String): String = file(ctx, name).readText()
     fun write(ctx: Context, name: String, text: String) = file(ctx, name).writeText(text)
     fun remember(ctx: Context, fact: String) = file(ctx, "USER.md").appendText("\n- $fact")
 
-    fun systemPrompt(ctx: Context): String =
-        listOf("SOUL.md", "USER.md", "AGENT.md").joinToString("\n\n") { read(ctx, it) }
+    fun systemPrompt(ctx: Context): String = buildString {
+        append("# SOUL\n").append(read(ctx, "SOUL.md"))
+        append("\n\n# ABOUT THE USER\n").append(read(ctx, "USER.md"))
+        append("\n\n# AGENT RULES\n").append(read(ctx, "AGENT.md"))
+        append("\n\n# APP TIPS\n").append(read(ctx, "TIPS.md"))
+    }
 }

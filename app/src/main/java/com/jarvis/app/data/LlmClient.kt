@@ -18,10 +18,9 @@ object LlmClient {
     fun chat(ctx: Context, history: List<Pair<String, String>>): String {
         val prefs = Prefs.get(ctx)
         val all = prefs.models()
-        val order = listOfNotNull(
-            all.find { it.id == prefs.primaryId },
-            all.find { it.id == prefs.backupId }
-        ).distinct()
+        val primary = all.find { it.id == prefs.primaryId } ?: all.firstOrNull()
+        val order = if (primary == null) emptyList()
+        else listOf(primary) + (if (prefs.useBackup) all.filter { it.id != primary.id } else emptyList())
         if (order.isEmpty()) return "Pehla Models tab ma AI model add karo ane Primary set karo."
         var last: Exception? = null
         for (m in order) {
@@ -40,7 +39,7 @@ object LlmClient {
             .toRequestBody("application/json".toMediaType())
         val req = Request.Builder()
             .url(m.baseUrl.trimEnd('/') + "/chat/completions")
-            .header("Authorization", "Bearer ${m.apiKey}")
+            .apply { if (m.apiKey.isNotBlank()) header("Authorization", "Bearer ${m.apiKey}") }
             .post(body).build()
         http.newCall(req).execute().use { r ->
             val s = r.body?.string().orEmpty()

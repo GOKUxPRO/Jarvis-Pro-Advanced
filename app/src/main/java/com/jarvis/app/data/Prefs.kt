@@ -19,7 +19,10 @@ object Presets {
     val list = listOf(
         Triple("OpenAI", "https://api.openai.com/v1", "gpt-4o-mini"),
         Triple("DeepSeek", "https://api.deepseek.com/v1", "deepseek-chat"),
-        Triple("Groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile")
+        Triple("Groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+        Triple("Claude", "https://api.anthropic.com/v1", "claude-sonnet-5-5"),
+        Triple("Ollama", "http://127.0.0.1:11434/v1", "llama3.2"),
+        Triple("LM Studio", "http://127.0.0.1:1234/v1", "local-model")
     )
 }
 
@@ -69,6 +72,44 @@ class Prefs private constructor(ctx: Context) {
     var elevenVoiceId: String
         get() = sp.getString("elevenVoice", "") ?: ""
         set(v) = sp.edit().putString("elevenVoice", v).apply()
+
+    var onboarded: Boolean
+        get() = sp.getBoolean("onboarded", false)
+        set(v) = sp.edit().putBoolean("onboarded", v).apply()
+
+    var useBackup: Boolean
+        get() = sp.getBoolean("useBackup", true)
+        set(v) = sp.edit().putBoolean("useBackup", v).apply()
+
+    var askBefore: Boolean
+        get() = sp.getBoolean("askBefore", true)
+        set(v) = sp.edit().putBoolean("askBefore", v).apply()
+
+    var listen: Boolean
+        get() = sp.getBoolean("listen", false)
+        set(v) = sp.edit().putBoolean("listen", v).apply()
+
+    var autoStart: Boolean
+        get() = sp.getBoolean("autoStart", false)
+        set(v) = sp.edit().putBoolean("autoStart", v).apply()
+
+    var speed: Float
+        get() = sp.getFloat("speed", 1f)
+        set(v) = sp.edit().putFloat("speed", v).apply()
+
+    fun upsertModel(m: AiModel) {
+        val l = models().toMutableList()
+        val i = l.indexOfFirst { it.id == m.id }
+        if (i >= 0) l[i] = m else l.add(m)
+        saveModels(l)
+        if (primaryId.isBlank() || l.none { it.id == primaryId }) primaryId = m.id
+    }
+
+    fun deleteModel(id: String) {
+        val l = models().filter { it.id != id }
+        saveModels(l)
+        if (primaryId == id) primaryId = l.firstOrNull()?.id ?: ""
+    }
 
     var lastCaller: String
         get() = sp.getString("lastCaller", "") ?: ""
