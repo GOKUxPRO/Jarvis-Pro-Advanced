@@ -16,3 +16,8 @@ Kotlin + Jetpack Compose. Tabs: Home (orb, battery, weather), Chat, Models, Sett
 ## TODO (next steps)
 - Wake word: add Porcupine in `service/JarvisService.kt` -> `startListening()`
 - Telegram bot, more messaging, UI polish
+
+## v4 notes
+- Chat history is saved (chat.json). Speaker button in Chat = speech on/off.
+- Wake word: Settings > Listening > Download (Vosk small model, ~40 MB), then switch on "Listen for the wake word".
+- For background app opening allow: Accessibility + "Display over apps" (+ on Xiaomi: "Display pop-up windows while running in background").

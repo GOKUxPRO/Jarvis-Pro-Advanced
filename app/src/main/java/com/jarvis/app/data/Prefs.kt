@@ -111,6 +111,22 @@ class Prefs private constructor(ctx: Context) {
         if (primaryId == id) primaryId = l.firstOrNull()?.id ?: ""
     }
 
+    var speakReplies: Boolean
+        get() = sp.getBoolean("speakReplies", false)
+        set(v) = sp.edit().putBoolean("speakReplies", v).apply()
+
+    var keepListening: Boolean
+        get() = sp.getBoolean("keepListening", true)
+        set(v) = sp.edit().putBoolean("keepListening", v).apply()
+
+    var voiceLang: String
+        get() = sp.getString("voiceLang", "en-IN") ?: "en-IN"
+        set(v) = sp.edit().putString("voiceLang", v).apply()
+
+    var wakeReply: String
+        get() = sp.getString("wakeReply", "Yes, shu kaam che?") ?: ""
+        set(v) = sp.edit().putString("wakeReply", v).apply()
+
     var lastCaller: String
         get() = sp.getString("lastCaller", "") ?: ""
         set(v) = sp.edit().putString("lastCaller", v).apply()

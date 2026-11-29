@@ -7,6 +7,7 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import com.jarvis.app.service.Actions
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -31,9 +32,11 @@ object LlmClient {
 
     private fun call(m: AiModel, ctx: Context, history: List<Pair<String, String>>): String {
         val msgs = JSONArray()
-        msgs.put(JSONObject().put("role", "system").put("content", Memory.systemPrompt(ctx)))
+        msgs.put(JSONObject().put("role", "system").put("content", Memory.systemPrompt(ctx) + "\n\n" + Actions.protocol(ctx)))
         history.takeLast(20).forEach {
-            msgs.put(JSONObject().put("role", it.first).put("content", it.second))
+            val content = if (it.first == "assistant")
+                JSONObject().put("reply", it.second).put("actions", JSONArray()).toString() else it.second
+            msgs.put(JSONObject().put("role", it.first).put("content", content))
         }
         val body = JSONObject().put("model", m.model).put("messages", msgs).toString()
             .toRequestBody("application/json".toMediaType())

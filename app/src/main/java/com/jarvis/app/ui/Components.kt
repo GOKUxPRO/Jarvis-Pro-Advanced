@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -24,6 +25,7 @@ object JC {
     val muted = Color(0xFF8E8E93)
     val ok = Color(0xFF4CC38A)
     val dark = Color(0xFF111111)
+    val accent = Color(0xFF22D3EE)
 }
 
 @Composable
@@ -103,15 +105,16 @@ fun IconBox(size: Dp = 64.dp, content: @Composable () -> Unit) {
 }
 
 @Composable
-fun StatusRow(emoji: String, title: String, desc: String, ok: Boolean, onClick: () -> Unit) {
+fun StatusRow(icon: ImageVector, title: String, desc: String, ok: Boolean, onClick: () -> Unit) {
     Surface(onClick = onClick, color = Color.Transparent, shape = RoundedCornerShape(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconBox(52.dp) { Text(emoji, fontSize = 22.sp) }
+            IconBox(52.dp) { Icon(icon, null, tint = JC.text, modifier = Modifier.size(24.dp)) }
             Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                 Text(title, fontSize = 17.sp)
                 Text(desc, color = JC.muted, fontSize = 14.sp)
             }
-            if (ok) Text("✓", color = JC.ok, fontSize = 26.sp) else Text("Allow", color = JC.muted, fontSize = 15.sp)
+            if (ok) Icon(JIcons.Check, "On", tint = JC.ok, modifier = Modifier.size(26.dp))
+            else Text("Allow", color = JC.muted, fontSize = 15.sp)
         }
     }
 }

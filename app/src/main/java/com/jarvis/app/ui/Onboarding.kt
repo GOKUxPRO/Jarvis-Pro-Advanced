@@ -63,21 +63,21 @@ fun Onboarding(onDone: () -> Unit) {
             "I can run your phone for you. Tell me what you need: send a message, open an app, set an alarm.\n\nLet's get me set up. It takes about two minutes.",
             "Get started", ::next, null, {})
 
-        1 -> StepScaffold(1, { IconBox(158.dp / 2) { Text("🎤", fontSize = 34.sp) } },
+        1 -> StepScaffold(1, { StepIcon(JIcons.Mic) },
             "Let me hear you",
             "I need the microphone to hear your voice commands.",
             "Allow microphone",
             { if (Perms.mic(ctx)) step = 2 else micLauncher.launch(Manifest.permission.RECORD_AUDIO) },
             "Skip for now", { step = 2 })
 
-        2 -> StepScaffold(2, { IconBox(158.dp / 2) { Text("👆", fontSize = 34.sp) } },
+        2 -> StepScaffold(2, { StepIcon(JIcons.Touch) },
             "Let me use your phone",
             "To tap, type and scroll for you, Android needs you to switch on Jarvis in Accessibility settings:\n\n1. Tap Open settings below\n2. Find Installed apps (or Downloaded apps)\n3. Tap Jarvis and switch it on",
             if (accOn) "Continue" else "Open settings",
             { if (accOn) next() else Perms.openAccessibility(ctx) },
             "Skip for now", { next() }) {
             Spacer(Modifier.height(8.dp))
-            Text("Greyed out or says \"Restricted setting\"? Open Jarvis's app info, tap ⋮ in the top corner, choose \"Allow restricted settings\", then try again.",
+            Text("Greyed out or says \"Restricted setting\"? Open Jarvis's app info, tap the three dots in the top corner, choose \"Allow restricted settings\", then try again.",
                 color = JC.muted, fontSize = 15.sp, lineHeight = 22.sp)
             Spacer(Modifier.height(16.dp))
             OutlinedButton({ Perms.openAppInfo(ctx) }, Modifier.fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp)) {
@@ -85,14 +85,14 @@ fun Onboarding(onDone: () -> Unit) {
             }
         }
 
-        3 -> StepScaffold(3, { IconBox(158.dp / 2) { Text("🔋", fontSize = 34.sp) } },
+        3 -> StepScaffold(3, { StepIcon(JIcons.Battery) },
             "Stay awake for you",
             "Allow Jarvis to run in the background so I can keep listening when your screen is off.\n\nOn Samsung, Xiaomi and some other phones, also set Jarvis's battery setting to \"Unrestricted\".",
             if (batOn) "Continue" else "Allow",
             { if (batOn) next() else Perms.requestBattery(ctx) },
             "Skip for now", { next() })
 
-        4 -> StepScaffold(4, { IconBox(158.dp / 2) { Text("🔊", fontSize = 34.sp) } },
+        4 -> StepScaffold(4, { StepIcon(JIcons.VolumeUp) },
             "Pick my voice",
             "System voice works offline and needs nothing. ElevenLabs sounds more natural but needs your own API key.",
             "Continue", { prefs.useEleven = useEleven; next() }, "Skip for now", { next() }) {
@@ -110,7 +110,7 @@ fun Onboarding(onDone: () -> Unit) {
             }
         }
 
-        5 -> StepScaffold(5, { IconBox(158.dp / 2) { Text("🧠", fontSize = 34.sp) } },
+        5 -> StepScaffold(5, { StepIcon(JIcons.Chip) },
             "Connect my brain",
             "Choose the AI that does the thinking: OpenAI, DeepSeek, Groq, Claude, or a model on your own computer with LM Studio or Ollama. You can add more later and pick a primary one.",
             if (hasModel) "Continue" else "Add a model",
@@ -177,4 +177,9 @@ private fun StepScaffold(
         } else Spacer(Modifier.height(56.dp))
         Spacer(Modifier.height(8.dp))
     }
+}
+
+@Composable
+private fun StepIcon(icon: androidx.compose.ui.graphics.vector.ImageVector) {
+    IconBox(80.dp) { Icon(icon, null, tint = JC.text, modifier = Modifier.size(36.dp)) }
 }

@@ -32,6 +32,11 @@ object Perms {
 
     private fun go(ctx: Context, i: Intent) = ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
+    fun overlay(ctx: Context) = Settings.canDrawOverlays(ctx)
+
+    fun openOverlay(ctx: Context) =
+        go(ctx, Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${ctx.packageName}")))
+
     fun openAccessibility(ctx: Context) = go(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
 
     fun openAppInfo(ctx: Context) =

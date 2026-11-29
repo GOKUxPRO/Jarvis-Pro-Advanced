@@ -4,11 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Build
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -21,10 +16,10 @@ import com.jarvis.app.data.Prefs
 private data class Tab(val label: String, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab("Home", Icons.Filled.Home),
-    Tab("Chat", Icons.Filled.Email),
-    Tab("Models", Icons.Filled.Build),
-    Tab("Settings", Icons.Filled.Settings)
+    Tab("Home", JIcons.Home),
+    Tab("Chat", JIcons.Chat),
+    Tab("Models", JIcons.Chip),
+    Tab("Settings", JIcons.Settings)
 )
 
 @Composable

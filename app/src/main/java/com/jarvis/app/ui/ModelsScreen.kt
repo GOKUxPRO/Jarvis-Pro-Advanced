@@ -34,12 +34,12 @@ fun ModelsScreen() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Models", fontSize = 36.sp, fontWeight = FontWeight.Medium)
-        Text("Jarvis uses your primary model (★). Tap a model to edit it or make it primary.", color = JC.muted, fontSize = 17.sp)
+        Text("Jarvis uses your primary model (star). Tap a model to edit it or make it primary.", color = JC.muted, fontSize = 17.sp)
 
         if (models.isEmpty()) {
             Surface(shape = RoundedCornerShape(24.dp), color = JC.card, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    IconBox(52.dp) { Text("🧠", fontSize = 24.sp) }
+                    IconBox(52.dp) { Icon(JIcons.Chip, null, tint = JC.text, modifier = Modifier.size(26.dp)) }
                     Spacer(Modifier.height(16.dp))
                     Text("No models yet", fontSize = 20.sp)
                     Spacer(Modifier.height(6.dp))
@@ -47,7 +47,7 @@ fun ModelsScreen() {
                         color = JC.muted, fontSize = 16.sp, textAlign = TextAlign.Center)
                 }
             }
-            PrimaryButton("+  Add your first model", { adding = true })
+            PrimaryButton("Add your first model", { adding = true })
         } else {
             models.forEach { m ->
                 Surface(onClick = { editing = m }, shape = RoundedCornerShape(20.dp), color = JC.card, modifier = Modifier.fillMaxWidth()) {
@@ -56,11 +56,11 @@ fun ModelsScreen() {
                             Text(m.name, fontSize = 18.sp)
                             Text(m.model, color = JC.muted, fontSize = 14.sp)
                         }
-                        if (m.id == primary) Text("★", fontSize = 22.sp)
+                        if (m.id == primary) Icon(JIcons.Star, "Primary", tint = JC.text, modifier = Modifier.size(22.dp))
                     }
                 }
             }
-            SoftButton("+  Add another model", { adding = true })
+            SoftButton("Add another model", { adding = true })
         }
 
         Surface(shape = RoundedCornerShape(24.dp), color = JC.card, modifier = Modifier.fillMaxWidth()) {
@@ -121,7 +121,7 @@ fun ModelEditDialog(
         },
         dismissButton = {
             Row {
-                onMakePrimary?.let { TextButton(it) { Text("Primary ★") } }
+                onMakePrimary?.let { TextButton(it) { Text("Make primary") } }
                 onDelete?.let { TextButton(it) { Text("Delete", color = Color(0xFFFF6B6B)) } }
                 TextButton(onDismiss) { Text("Cancel", color = JC.muted) }
             }

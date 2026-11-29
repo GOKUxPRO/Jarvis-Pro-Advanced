@@ -39,6 +39,19 @@ class JarvisAccessibilityService : AccessibilityService() {
         dispatchGesture(g, null, null)
     }
 
+    fun tapFraction(fx: Float, fy: Float) {
+        val m = resources.displayMetrics
+        tap(m.widthPixels * fx, m.heightPixels * fy)
+    }
+
+    fun scroll(down: Boolean) {
+        val m = resources.displayMetrics
+        val x = m.widthPixels / 2f
+        val a = m.heightPixels * 0.7f
+        val b = m.heightPixels * 0.3f
+        if (down) swipe(x, a, x, b) else swipe(x, b, x, a)
+    }
+
     fun clickByText(text: String): Boolean {
         val root = rootInActiveWindow ?: return false
         var node: AccessibilityNodeInfo? = root.findAccessibilityNodeInfosByText(text).firstOrNull()
