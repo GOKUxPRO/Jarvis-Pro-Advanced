@@ -37,14 +37,18 @@ object DeviceInfo {
     }
 
     /** Open-Meteo, free, no API key. */
-    fun weather(ctx: Context): WeatherState? = try {
-        val (lat, lon) = location(ctx) ?: return null
-        val url = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current_weather=true"
-        LlmClient.http.newCall(Request.Builder().url(url).build()).execute().use { r ->
-            val c = JSONObject(r.body!!.string()).getJSONObject("current_weather")
-            WeatherState(c.getDouble("temperature"), c.getDouble("windspeed"), code(c.getInt("weathercode")))
+    fun weather(ctx: Context): WeatherState? {
+        val loc = location(ctx) ?: return null
+        return try {
+            val url = "https://api.open-meteo.com/v1/forecast?latitude=${loc.first}&longitude=${loc.second}&current_weather=true"
+            LlmClient.http.newCall(Request.Builder().url(url).build()).execute().use { r ->
+                val c = JSONObject(r.body!!.string()).getJSONObject("current_weather")
+                WeatherState(c.getDouble("temperature"), c.getDouble("windspeed"), code(c.getInt("weathercode")))
+            }
+        } catch (e: Exception) {
+            null
         }
-    } catch (e: Exception) { null }
+    }
 
     private fun code(c: Int) = when (c) {
         0 -> "Clear"; 1, 2, 3 -> "Cloudy"; 45, 48 -> "Fog"
