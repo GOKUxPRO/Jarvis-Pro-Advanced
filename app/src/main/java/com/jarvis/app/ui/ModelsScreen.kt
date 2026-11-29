@@ -22,7 +22,8 @@ import java.util.UUID
 
 @Composable
 fun ModelsScreen() {
-    val prefs = remember { Prefs.get(LocalContext.current) }
+    val ctx = LocalContext.current
+    val prefs = remember { Prefs.get(ctx) }
     var models by remember { mutableStateOf(prefs.models()) }
     var primary by remember { mutableStateOf(prefs.primaryId) }
     var useBackup by remember { mutableStateOf(prefs.useBackup) }

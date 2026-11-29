@@ -29,7 +29,8 @@ private val tabs = listOf(
 
 @Composable
 fun JarvisApp() {
-    val prefs = remember { Prefs.get(LocalContext.current) }
+    val ctx = LocalContext.current
+    val prefs = remember { Prefs.get(ctx) }
     var onboarded by remember { mutableStateOf(prefs.onboarded) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
 
