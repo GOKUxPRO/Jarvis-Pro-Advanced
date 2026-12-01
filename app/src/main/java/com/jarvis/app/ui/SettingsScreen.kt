@@ -45,6 +45,9 @@ fun SettingsScreen(onRerunSetup: () -> Unit) {
     var keepListening by remember { mutableStateOf(prefs.keepListening) }
     var lang by remember { mutableStateOf(prefs.voiceLang) }
     var wakeReply by remember { mutableStateOf(prefs.wakeReply) }
+    var engine by remember { mutableStateOf(prefs.wakeEngine) }
+    var muteBeep by remember { mutableStateOf(prefs.muteBeep) }
+    var ytApp by remember { mutableStateOf(prefs.ytApp) }
     var msg by remember { mutableStateOf("") }
     val modelReady = remember(tick, JarvisState.modelProgress) { WakeModel.ready(ctx) }
     val progress = JarvisState.modelProgress
@@ -92,8 +95,8 @@ fun SettingsScreen(onRerunSetup: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconBox(52.dp) { Icon(JIcons.Wave, null, tint = JC.text, modifier = Modifier.size(24.dp)) }
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text("Wake word", fontSize = 17.sp)
-                    Text("Offline \"Jarvis\" detector - 40 MB", color = JC.muted, fontSize = 14.sp)
+                    Text("Offline wake word (optional)", fontSize = 17.sp)
+                    Text("No beeps, works offline - 40 MB", color = JC.muted, fontSize = 14.sp)
                 }
                 when {
                     modelReady -> Icon(JIcons.Check, "Ready", tint = JC.ok, modifier = Modifier.size(26.dp))
@@ -108,11 +111,18 @@ fun SettingsScreen(onRerunSetup: () -> Unit) {
             ToggleRow("Listen for the wake word",
                 "Keeps Jarvis on in the background. Say \"Jarvis\" any time and he answers.", listen) { on ->
                 if (on) {
-                    if (!WakeModel.ready(ctx)) msg = "Download the wake word first"
+                    if (engine == "vosk" && !WakeModel.ready(ctx)) msg = "Download the offline wake word first"
                     else if (Perms.mic(ctx)) { listen = true; prefs.listen = true; runCatching { JarvisService.start(ctx) } }
                     else micForListen.launch(Manifest.permission.RECORD_AUDIO)
                 } else { listen = false; prefs.listen = false; JarvisService.stop(ctx) }
             }
+            Text("Wake word engine", color = JC.muted, fontSize = 15.sp)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Chip("Google (no download)", engine == "google") { engine = "google"; prefs.wakeEngine = "google" }
+                Chip("Offline (Vosk)", engine == "vosk") { engine = "vosk"; prefs.wakeEngine = "vosk" }
+            }
+            ToggleRow("Mute the listening beep", "Google engine may beep each cycle. This also silences notification sounds while Jarvis listens.",
+                muteBeep) { muteBeep = it; prefs.muteBeep = it }
             OutlinedTextField(wakeReply, { wakeReply = it; prefs.wakeReply = it }, Modifier.fillMaxWidth(),
                 label = { Text("Jarvis says when woken") }, singleLine = true)
             Text("Voice command language", color = JC.muted, fontSize = 15.sp)
@@ -145,6 +155,8 @@ fun SettingsScreen(onRerunSetup: () -> Unit) {
         TextButton({ onRerunSetup() }, Modifier.fillMaxWidth()) { Text("Run the setup walkthrough again", fontSize = 17.sp, color = JC.text) }
 
         SectionCard("Assistant") {
+            OutlinedTextField(ytApp, { ytApp = it; prefs.ytApp = it.trim() }, Modifier.fillMaxWidth(),
+                label = { Text("YouTube app for songs (e.g. YouTube ReVanced)") }, singleLine = true)
             ToggleRow("Ask before calls and messages", null, askBefore) { askBefore = it; prefs.askBefore = it }
             SoftButton("Allow contacts and calling", { multi.launch(Perms.contactsCalling) })
             SoftButton("Memories", { showMem = true })

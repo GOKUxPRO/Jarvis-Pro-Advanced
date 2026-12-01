@@ -36,7 +36,7 @@ You control the user's Android phone. ALWAYS answer with ONE JSON object only (n
 Use "actions":[] for normal chat. NEVER say something was done unless you emitted the matching action.
 Action types:
 {"type":"open_app","app":"app name"}
-{"type":"youtube_play","query":"song or video"}
+{"type":"youtube_play","query":"song or video","app":"optional: exact YouTube app name if user names one, e.g. YouTube ReVanced"}   (do NOT add open_app before it)
 {"type":"alarm","hour":9,"minute":0,"label":""}   (24-hour clock)
 {"type":"call","number":"digits"}  or  {"type":"call","name":"contact name"}
 {"type":"sms","number":"digits" or "name":"contact","text":"message"}
@@ -47,7 +47,7 @@ Action types:
 {"type":"scroll","dir":"down"}   {"type":"back"}   {"type":"home"}   {"type":"screenshot"}   {"type":"wait","ms":1500}
 {"type":"remember","fact":"something to remember about the user"}
 Several actions run in order, e.g. open app then click. If a needed detail is missing (alarm time, who to call), ask in "reply" with empty actions.
-Reply in the same language the user uses (Gujarati / Hindi / English).
+Reply in the same language AND style the user uses: if they write Gujarati/Hindi in English letters, reply the same way, short and friendly. No emojis.
 Installed apps: ${apps(ctx).take(150).joinToString(", ") { it.first }}
 """.trimIndent()
 
@@ -69,23 +69,34 @@ Installed apps: ${apps(ctx).take(150).joinToString(", ") { it.first }}
         return d[b.length]
     }
 
-    fun openApp(ctx: Context, name: String): Boolean {
+    fun findApp(ctx: Context, name: String): Pair<String, String>? {
         val q = norm(name)
-        if (q.isEmpty()) return false
+        if (q.isEmpty()) return null
         val all = apps(ctx)
-        val hit = all.firstOrNull { norm(it.first) == q }
+        return all.firstOrNull { norm(it.first) == q }
             ?: all.firstOrNull { norm(it.first).contains(q) }
             ?: all.firstOrNull { norm(it.first).length >= 3 && q.contains(norm(it.first)) }
             ?: all.minByOrNull { lev(norm(it.first), q) }?.takeIf { lev(norm(it.first), q) <= maxOf(2, q.length / 3) }
-            ?: return false
+    }
+
+    fun openApp(ctx: Context, name: String): Boolean {
+        val hit = findApp(ctx, name) ?: return false
         val i = ctx.packageManager.getLaunchIntentForPackage(hit.second) ?: return false
         launch(ctx, i)
         return true
     }
 
-    fun youtubePlay(ctx: Context, query: String) {
+    /** appName = which YouTube app to use (e.g. "YouTube ReVanced"). Blank = Settings default, else system default. */
+    fun youtubePlay(ctx: Context, query: String, appName: String? = null) {
         val q = URLEncoder.encode(query, "UTF-8")
-        launch(ctx, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=$q")))
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=$q"))
+        val chosen = appName?.takeIf { it.isNotBlank() } ?: com.jarvis.app.data.Prefs.get(ctx).ytApp
+        val pkg = chosen.takeIf { it.isNotBlank() }?.let { findApp(ctx, it)?.second }
+        try {
+            if (pkg != null) launch(ctx, Intent(view).setPackage(pkg)) else launch(ctx, view)
+        } catch (e: Exception) {
+            launch(ctx, view)
+        }
         JarvisAccessibilityService.instance?.let { a ->
             thread { Thread.sleep(4500); a.tapFraction(0.5f, 0.32f) }   // best effort: first result
         }
@@ -134,8 +145,17 @@ Installed apps: ${apps(ctx).take(150).joinToString(", ") { it.first }}
     // ---------- executor ----------
     fun run(ctx: Context, actions: JSONArray): String {
         val errors = mutableListOf<String>()
+        var lastApp = ""
         for (i in 0 until actions.length()) {
             val a = actions.optJSONObject(i) ?: continue
+            if (a.optString("type") == "open_app") {
+                lastApp = a.optString("app")
+                // youtube_play opens the app itself, so skip a separate open to avoid opening two apps
+                val next = actions.optJSONObject(i + 1)?.optString("type")
+                if (next == "youtube_play") continue
+            }
+            if (a.optString("type") == "youtube_play" && a.optString("app").isBlank() && lastApp.isNotBlank())
+                a.put("app", lastApp)
             try { one(ctx, a)?.let { errors.add(it) } } catch (e: Exception) {
                 errors.add("${a.optString("type")}: ${e.message}")
             }
@@ -149,7 +169,7 @@ Installed apps: ${apps(ctx).take(150).joinToString(", ") { it.first }}
         val needAcc = "Phone control (Accessibility) ON nathi"
         return when (a.optString("type")) {
             "open_app" -> if (openApp(ctx, a.optString("app"))) null else "App na malyo: ${a.optString("app")}"
-            "youtube_play" -> { youtubePlay(ctx, a.optString("query")); null }
+            "youtube_play" -> { youtubePlay(ctx, a.optString("query"), a.optString("app")); null }
             "alarm" -> { alarm(ctx, a.optInt("hour"), a.optInt("minute"), a.optString("label")); null }
             "call" -> {
                 val n = resolveNumber(ctx, a) ?: return "Number na malyo"

@@ -32,7 +32,7 @@ object Router {
             Memory.remember(ctx, it.groupValues[2]); return "Yaad rakhi lidhu"
         }
         Regex("^open\\s+(.+?)\\s+and\\s+play\\s+(.+)", RegexOption.IGNORE_CASE).find(t)?.let {
-            Actions.youtubePlay(ctx, it.groupValues[2].removeSuffix(" song").trim().ifBlank { it.groupValues[2] })
+            Actions.youtubePlay(ctx, it.groupValues[2].removeSuffix(" song").trim().ifBlank { it.groupValues[2] }, it.groupValues[1])
             return "YouTube par ${it.groupValues[2]} chalu karu chu"
         }
         Regex("^(open|kholo|khol)\\s+((?:(?!\\band\\b).)+)$", RegexOption.IGNORE_CASE).find(t)?.let {

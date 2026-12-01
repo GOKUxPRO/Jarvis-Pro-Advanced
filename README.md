@@ -17,6 +17,10 @@ Kotlin + Jetpack Compose. Tabs: Home (orb, battery, weather), Chat, Models, Sett
 - Wake word: add Porcupine in `service/JarvisService.kt` -> `startListening()`
 - Telegram bot, more messaging, UI polish
 
+## v5 notes
+- Home has an "Always listening" switch (Google engine, no download). Offline Vosk is optional in Settings.
+- Settings > Assistant: set your YouTube app (e.g. YouTube ReVanced).
+
 ## v4 notes
 - Chat history is saved (chat.json). Speaker button in Chat = speech on/off.
 - Wake word: Settings > Listening > Download (Vosk small model, ~40 MB), then switch on "Listen for the wake word".

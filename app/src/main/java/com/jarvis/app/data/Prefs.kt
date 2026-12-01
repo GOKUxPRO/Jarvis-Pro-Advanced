@@ -127,6 +127,18 @@ class Prefs private constructor(ctx: Context) {
         get() = sp.getString("wakeReply", "Yes, shu kaam che?") ?: ""
         set(v) = sp.edit().putString("wakeReply", v).apply()
 
+    var wakeEngine: String
+        get() = sp.getString("wakeEngine", "google") ?: "google"
+        set(v) = sp.edit().putString("wakeEngine", v).apply()
+
+    var muteBeep: Boolean
+        get() = sp.getBoolean("muteBeep", false)
+        set(v) = sp.edit().putBoolean("muteBeep", v).apply()
+
+    var ytApp: String
+        get() = sp.getString("ytApp", "") ?: ""
+        set(v) = sp.edit().putString("ytApp", v).apply()
+
     var lastCaller: String
         get() = sp.getString("lastCaller", "") ?: ""
         set(v) = sp.edit().putString("lastCaller", v).apply()
